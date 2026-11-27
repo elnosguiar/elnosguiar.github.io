@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>미싱 작업실 도우미 — 바늘·시접·트러블슈팅</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --surface-soft: #f3eee6;
+      --text: #231f20;
+      --muted: #6c645e;
+      --accent: #c85a32;
+      --accent-hover: #ad4925;
+      --accent-soft: #fdece5;
+      --border: #e6dfd5;
+      --success: #2b7a4b;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(35, 31, 32, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    nav.tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 980px;
+      margin: 24px auto 56px;
+      padding: 0 20px;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .card .desc {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .spec-box {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .spec-box .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .spec-box .value {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .note-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .result-banner {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .result-main {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .result-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .trouble-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: var(--surface);
+    }
+
+    .trouble-item h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    .trouble-item ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .trouble-item li {
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .todo-add {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .todo-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 18px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .todo-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .todo-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .todo-item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px 8px;
+    }
+
+    .del-btn:hover {
+      color: var(--accent);
+    }
+
+    .save-status {
+      font-size: 12px;
+      color: var(--success);
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">🧵</div>
+        <div>
+          <h1>미싱 작업실 도우미</h1>
+          <p>바늘·실 가이드 · 시접·주름 계산 · 트러블슈팅</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="guide">바늘·땀수 가이드</button>
+        <button class="tab-btn" data-tab="calc">시접·주름 계산기</button>
+        <button class="tab-btn" data-tab="trouble">미싱 트러블슈팅</button>
+        <button class="tab-btn" data-tab="memo">작업 메모·체크</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. 바늘 & 땀수 가이드 -->
+    <section id="guide" class="panel active">
+      <div class="card">
+        <h2>원단별 바늘·실·땀 길이 가이드</h2>
+        <p class="desc">원단과 두께를 선택하면 미싱 세팅 기준을 바로 확인할 수 있습니다.</p>
+
+        <div class="filter-row" id="fabricChips"></div>
+
+        <div class="grid-2" id="specGrid"></div>
+        <div class="note-box" id="fabricNote"></div>
+      </div>
+    </section>
+
+    <!-- 2. 시접 & 주름 & 바이어스 계산기 -->
+    <section id="calc" class="panel">
+      <div class="card">
+        <h2>시접 포함 재단 치수 계산기</h2>
+        <p class="desc">완성 가로/세로 크기와 시접(cm)을 넣으면 재단해야 할 원단 크기를 계산합니다.</p>
+        <div class="calc-grid">
+          <div>
+            <label for="finW">완성 가로 (cm)</label>
+            <input type="number" id="finW" value="30" min="0" step="0.5" />
+          </div>
+          <div>
+            <label for="finH">완성 세로 (cm)</label>
+            <input type="number" id="finH" value="25" min="0" step="0.5" />
+          </div>
+          <div>
+            <label for="seamW">좌우 시접 각 (cm)</label>
+            <input type="number" id="seamW" value="1.5" min="0" step="0.1" />
+          </div>
+          <div>
+            <label for="seamH">상하 시접 각 (cm)</label>
+            <input type="number" id="seamH" value="1.5" min="0" step="0.1" />
+          </div>
+        </div>
+        <div class="result-banner">
+          <div>
+            <div class="result-main" id="cutResult">재단 치수: 33.0 cm × 28.0 cm</div>
+            <div class="result-sub" id="cutSub">좌우 합계 +3.0cm, 상하 합계 +3.0cm 반영</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>주름(셔링) 원단 길이 계산기</h2>
+        <p class="desc">주름을 잡을 완성 길이와 주름 배율을 입력하세요. (일반 1.5~2배, 풍성한 주름 2.5~3배)</p>
+        <div class="calc-grid">
+          <div>
+            <label for="gatherTarget">주름 완성 길이 (cm)</label>
+            <input type="number" id="gatherTarget" value="40" min="1" step="1" />
+          </div>
+          <div>
+            <label for="gatherRatio">주름 배율</label>
+            <select id="gatherRatio">
+              <option value="1.5">1.5배 (살짝 잡힌 주름)</option>
+              <option value="2" selected>2배 (기본 셔링)</option>
+              <option value="2.5">2.5배 (풍성한 주름)</option>
+              <option value="3">3배 (러플·치마용)</option>
+            </select>
+          </div>
+          <div>
+            <label for="gatherSeam">양쪽 시접 합계 (cm)</label>
+            <input type="number" id="gatherSeam" value="2" min="0" step="0.5" />
+          </div>
+        </div>
+        <div class="result-banner">
+          <div>
+            <div class="result-main" id="gatherResult">필요 원단 길이: 82.0 cm</div>
+            <div class="result-sub">주름 땀수(4~5mm)로 2줄 박은 뒤 실을 당겨 배율을 맞추세요.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>바이어스 테이프 필요 길이 계산기</h2>
+        <p class="desc">둘레 길이에 여유분을 더해 필요한 바이어스 테이프 길이를 계산합니다.</p>
+        <div class="calc-grid">
+          <div>
+            <label for="biasEdge">감쌀 모서리/둘레 길이 (cm)</label>
+            <input type="number" id="biasEdge" value="80" min="1" step="1" />
+          </div>
+          <div>
+            <label for="biasExtra">이음·시작/끝 여유 (cm)</label>
+            <input type="number" id="biasExtra" value="10" min="0" step="1" />
+          </div>
+        </div>
+        <div class="result-banner">
+          <div>
+            <div class="result-main" id="biasResult">바이어스 길이: 90.0 cm</div>
+            <div class="result-sub">45도 식서 방향으로 재단해야 곡선에서 당김 없이 매끄럽게 돌아갑니다.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 미싱 트러블슈팅 -->
+    <section id="trouble" class="panel">
+      <div class="card">
+        <h2>미싱 트러블슈팅 빠른 점검</h2>
+        <p class="desc">작업 중 자주 겪는 증상별 점검 순서입니다. 위에서부터 차례대로 확인해 보세요.</p>
+
+        <div class="trouble-item">
+          <h3>1. 땀이 건너뛰어요 (스티치 스킵)</h3>
+          <ol>
+            <li>바늘이 끝까지 올라와 정확히 체결되었는지, 앞뒤 방향이 맞는지 확인합니다.</li>
+            <li>바늘 끝이 무뎌지거나 휘지 않았는지 확인하고 새 바늘로 교체합니다.</li>
+            <li>니트·스판 원단이라면 일반 바늘 대신 <strong>볼포인트(HA×1 SP / stretch)</strong> 바늘로 바꿉니다.</li>
+          </ol>
+        </div>
+
+        <div class="trouble-item">
+          <h3>2. 원단 뒷면(밑실 쪽)에 실이 뭉쳐요</h3>
+          <ol>
+            <li>보통 <strong>윗실 장력 부족 또는 윗실 걸이 누락</strong>이 원인입니다. 노루발을 올린 상태에서 윗실을 다시 처음부터 끼웁니다.</li>
+            <li>보빈(밑실)이 반시계 방향 등 지정된 방향으로 제대로 감겼는지, 보빈 케이스 홈에 잘 들어갔는지 확인합니다.</li>
+            <li>실뭉치를 가위로 잘라낸 뒤 윗실 장력을 0.5~1단계 올려 테스트합니다.</li>
+          </ol>
+        </div>
+
+        <div class="trouble-item">
+          <h3>3. 박음질 도중 실이 자꾸 끊어져요</h3>
+          <ol>
+            <li>실 타래가 걸리거나 엉킨 곳이 없는지 확인합니다.</li>
+            <li>바늘 호수에 비해 너무 두꺼운 실을 썼거나, 바늘귀가 마모되지 않았는지 점검합니다.</li>
+            <li>땀 길이가 너무 짧아(1.5mm 이하) 같은 자리에 반복 타격이 가해지는지도 확인합니다.</li>
+          </ol>
+        </div>
+
+        <div class="trouble-item">
+          <h3>4. 박음질 선이 울거나 원단이 밀려요</h3>
+          <ol>
+            <li>땀 길이를 조금 늘려(2.8~3.5mm) 원단 밀림을 줄입니다.</li>
+            <li>얇거나 흐물거리는 원단이면 박음질 선 아래에 <strong>수용성·찢어지는 심지(티슈 페이퍼 등)</strong>를 대고 박습니다.</li>
+            <li>노루발 압력이 너무 강하지 않은지 확인하고, 시접은 다림질로 방향을 눌러 정리합니다.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 작업 메모 & 체크리스트 -->
+    <section id="memo" class="panel">
+      <div class="card">
+        <h2>오늘 작업 체크리스트</h2>
+        <p class="desc">체크한 항목과 메모는 이 브라우저에 자동 저장됩니다.</p>
+        <div class="todo-add">
+          <input type="text" id="todoInput" placeholder="예: 지퍼 18cm 구매, 안감 시접 1cm 확인" />
+          <button class="btn" id="addTodoBtn">추가</button>
+        </div>
+        <ul class="todo-list" id="todoList"></ul>
+
+        <label for="workMemo">작업 메모 (패턴 치수, 장력 메모 등)</label>
+        <textarea id="workMemo" rows="5" placeholder="여기에 오늘 작업할 옷·소품 치수나 메모를 남겨보세요."></textarea>
+        <div class="save-status" id="saveStatus"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    미싱 작업실 도우미 · 데이터는 브라우저 로컬 저장소에 안전하게 보관됩니다.
+  </footer>
+
+  <script>
+    const FABRICS = [
+      {
+        id: "cotton-thin",
+        name: "얇은 면·린넨·거즈",
+        needle: "70/10 ~ 80/12 (일반/마이크로텍스)",
+        thread: "60수~80수 면사 / 코아사",
+        stitch: "2.2 ~ 2.6 mm",
+        tension: "기본 (3.5 ~ 4.5)",
+        note: "얇은 원단이 톱니 사이로 말려 들어갈 수 있으니 박음질 시작 시 실 끝을 10cm 정도 뒤로 잡고 시작하세요."
+      },
+      {
+        id: "cotton-med",
+        name: "중간 두께 면·옥스포드·광목",
+        needle: "90/14 (일반 바늘)",
+        thread: "50수~60수 미싱실",
+        stitch: "2.5 ~ 3.0 mm",
+        tension: "기본 (4.0 ~ 5.0)",
+        note: "파우치, 에코백, 앞치마 등 가장 무난한 기준입니다. 시접은 다림질로 갈라 박거나 한쪽으로 눕혀 상침하세요."
+      },
+      {
+        id: "knit",
+        name: "니트·후라이스·티셔츠 원단",
+        needle: "75/11 ~ 90/14 볼포인트 / 스트레치",
+        thread: "신축성 실 또는 일반 60수 코아사",
+        stitch: "2.5 ~ 3.5 mm (지그재그·신축 땀 권장)",
+        tension: "약간 낮춤 (3.0 ~ 4.0)",
+        note: "일반 직선박기만 쓰면 입거나 당길 때 실이 끊어질 수 있습니다. 시접 테이프나 지그재그 땀을 활용해 보세요."
+      },
+      {
+        id: "denim",
+        name: "데님·캔버스·두꺼운 면",
+        needle: "100/16 ~ 110/18 데님/청바지 바늘",
+        thread: "30수~50수 두꺼운 코아사",
+        stitch: "3.0 ~ 4.0 mm",
+        tension: "기본~약간 높임 (4.5 ~ 5.5)",
+        note: "두꺼운 단차(시접이 겹치는 부분)를 넘을 때는 손으로 풀리를 돌려 바늘이 부러지지 않는지 먼저 확인하세요."
+      },
+      {
+        id: "silk-chiffon",
+        name: "실크·쉬폰·레이온·공단",
+        needle: "65/9 ~ 75/11 마이크로텍스(날카로운 바늘)",
+        thread: "60수~80수 가는 실",
+        stitch: "1.8 ~ 2.4 mm",
+        tension: "약간 낮춤 (3.0 ~ 4.0)",
+        note: "올 풀림과 미끄러짐이 심하므로 핀 대신 시침핀(가는 핀)이나 클립을 쓰고, 시작·끝에 얇은 종이를 받치면 깔끔합니다."
+      }
+    ];
+
+    // 탭 전환
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // 원단 가이드 렌더링
+    const chipsEl = document.getElementById("fabricChips");
+    const specGridEl = document.getElementById("specGrid");
+    const fabricNoteEl = document.getElementById("fabricNote");
+    let selectedFabricId = FABRICS[1].id;
+
+    function renderFabricGuide() {
+      chipsEl.innerHTML = "";
+      FABRICS.forEach((f) => {
+        const chip = document.createElement("button");
+        chip.className = "chip" + (f.id === selectedFabricId ? " active" : "");
+        chip.textContent = f.name;
+        chip.onclick = () => {
+          selectedFabricId = f.id;
+          renderFabricGuide();
+        };
+        chipsEl.appendChild(chip);
+      });
+
+      const current = FABRICS.find((f) => f.id === selectedFabricId) || FABRICS[0];
+      specGridEl.innerHTML = `
+        <div class="spec-box"><div class="label">추천 바늘</div><div class="value">${current.needle}</div></div>
+        <div class="spec-box"><div class="label">추천 실</div><div class="value">${current.thread}</div></div>
+        <div class="spec-box"><div class="label">땀 길이 (스티치 길이)</div><div class="value">${current.stitch}</div></div>
+        <div class="spec-box"><div class="label">윗실 장력 참고</div><div class="value">${current.tension}</div></div>
+      `;
+      fabricNoteEl.textContent = current.note;
+    }
+    renderFabricGuide();
+
+    // 계산기 로직
+    function updateCalculators() {
+      const finW = parseFloat(document.getElementById("finW").value) || 0;
+      const finH = parseFloat(document.getElementById("finH").value) || 0;
+      const seamW = parseFloat(document.getElementById("seamW").value) || 0;
+      const seamH = parseFloat(document.getElementById("seamH").value) || 0;
+
+      const cutW = finW + seamW * 2;
+      const cutH = finH + seamH * 2;
+      document.getElementById("cutResult").textContent =
+        `재단 치수: ${cutW.toFixed(1)} cm × ${cutH.toFixed(1)} cm`;
+      document.getElementById("cutSub").textContent =
+        `가로 +${(seamW * 2).toFixed(1)}cm, 세로 +${(seamH * 2).toFixed(1)}cm 반영`;
+
+      const gTarget = parseFloat(document.getElementById("gatherTarget").value) || 0;
+      const gRatio = parseFloat(document.getElementById("gatherRatio").value) || 1;
+      const gSeam = parseFloat(document.getElementById("gatherSeam").value) || 0;
+      const gTotal = gTarget * gRatio + gSeam;
+      document.getElementById("gatherResult").textContent =
+        `필요 원단 길이: ${gTotal.toFixed(1)} cm`;
+
+      const bEdge = parseFloat(document.getElementById("biasEdge").value) || 0;
+      const bExtra = parseFloat(document.getElementById("biasExtra").value) || 0;
+      document.getElementById("biasResult").textContent =
+        `바이어스 길이: ${(bEdge + bExtra).toFixed(1)} cm`;
+    }
+
+    ["finW", "finH", "seamW", "seamH", "gatherTarget", "gatherRatio", "gatherSeam", "biasEdge", "biasExtra"]
+      .forEach((id) => document.getElementById(id).addEventListener("input", updateCalculators));
+    updateCalculators();
+
+    // 체크리스트 & 메모 (localStorage)
+    const STORAGE_KEY = "sewing_helper_v1";
+    const defaultData = {
+      todos: [
+        { id: 1, text: "원단 식서 방향 확인 및 다림질", done: false },
+        { id: 2, text: "밑실 보빈 감기 및 윗실 장력 테스트", done: false },
+        { id: 3, text: "시접 표시 후 재단", done: false }
+      ],
+      memo: ""
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        return {
+          todos: Array.isArray(parsed.todos) ? parsed.todos : defaultData.todos,
+          memo: typeof parsed.memo === "string" ? parsed.memo : ""
+        };
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    let state = loadData();
+    const todoListEl = document.getElementById("todoList");
+    const todoInputEl = document.getElementById("todoInput");
+    const memoEl = document.getElementById("workMemo");
+    const saveStatusEl = document.getElementById("saveStatus");
+
+    function saveData(msg = "저장됨") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        saveStatusEl.textContent = msg;
+        setTimeout(() => { saveStatusEl.textContent = ""; }, 1800);
+      } catch {
+        saveStatusEl.textContent = "저장 공간 제한으로 일부 항목이 저장되지 않을 수 있습니다.";
+      }
+    }
+
+    function renderTodos() {
+      todoListEl.innerHTML = "";
+      state.todos.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "todo-item" + (item.done ? " done" : "");
+
+        const left = document.createElement("div");
+        left.className = "todo-left";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = item.done;
+        cb.onchange = () => {
+          item.done = cb.checked;
+          renderTodos();
+          saveData("체크 상태 저장됨");
+        };
+        const span = document.createElement("span");
+        span.textContent = item.text;
+        left.append(cb, span);
+
+        const del = document.createElement("button");
+        del.className = "del-btn";
+        del.textContent = "삭제";
+        del.onclick = () => {
+          state.todos = state.todos.filter((t) => t.id !== item.id);
+          renderTodos();
+          saveData("항목 삭제됨");
+        };
+
+        li.append(left, del);
+        todoListEl.appendChild(li);
+      });
+    }
+
+    function addTodo() {
+      const text = todoInputEl.value.trim();
+      if (!text) return;
+      state.todos.push({ id: Date.now(), text, done: false });
+      todoInputEl.value = "";
+      renderTodos();
+      saveData("항목 추가됨");
+    }
+
+    document.getElementById("addTodoBtn").addEventListener("click", addTodo);
+    todoInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTodo();
+    });
+
+    memoEl.value = state.memo;
+    memoEl.addEventListener("input", () => {
+      state.memo = memoEl.value;
+      saveData("메모 자동 저장됨");
+    });
+
+    renderTodos();
+  </script>
+</body>
+</html>
