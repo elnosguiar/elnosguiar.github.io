@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>WebLLM 중·일·영 단어장 (v2 · 검수 큐 & SRS)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --border: #27354f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      padding: 14px 14px 56px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 12px; }
+    .panel {
+      background: rgba(19, 28, 49, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    h1 { font-size: 1.18rem; margin: 0; letter-spacing: -0.02em; }
+    .stats { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .pill strong { color: var(--accent); }
+    .pill.due strong { color: var(--warn); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, button {
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.93rem;
+      font-family: inherit;
+    }
+    select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      flex: 1 1 170px;
+    }
+    button {
+      background: var(--accent);
+      color: #06253a;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+    button.secondary { background: #26354f; color: var(--text); font-weight: 500; }
+    button.success { background: var(--accent-2); color: #052e16; }
+    button.warn { background: #422c0c; color: #fde68a; border: 1px solid #92400e; font-weight: 600; }
+    button.danger { background: #3b1d24; color: #fecaca; border: 1px solid #7f1d1d; font-weight: 600; }
+    button.toggle-active {
+      background: #0369a1;
+      color: #f8fafc;
+      border: 1px solid #7dd3fc;
+      font-weight: 700;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sm { padding: 6px 10px; font-size: 0.8rem; }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.2s ease;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .cards { display: grid; gap: 10px; }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: grid;
+      gap: 7px;
+    }
+    .card.due { border-color: rgba(251, 191, 36, 0.5); }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #172554;
+      color: #7dd3fc;
+      border: 1px solid #1d4ed8;
+    }
+    .badge.warn { background: rgba(251, 191, 36, 0.14); color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
+    .badge.ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    .term { font-size: 1.15rem; font-weight: 700; }
+    .reading { color: var(--muted); font-size: 0.93rem; font-weight: 500; }
+    .ko { color: #fde68a; font-size: 0.94rem; }
+    .meaning { color: #e2e8f0; font-size: 0.94rem; }
+    .masked { filter: blur(6px); user-select: none; cursor: pointer; }
+    .masked.revealed { filter: none; }
+    .example-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 5px;
+      border-top: 1px dashed #24324a;
+    }
+    .example-text { flex: 1 1 240px; color: #cbd5e1; font-size: 0.9rem; line-height: 1.45; }
+    .srs-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding-top: 4px; }
+    .srs-meta { font-size: 0.78rem; color: var(--muted); margin-right: auto; }
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #111c33;
+      border: 1px solid #2b456b;
+    }
+    .edit-field { display: grid; gap: 4px; }
+    .edit-field.full { grid-column: 1 / -1; }
+    .edit-label { font-size: 0.74rem; color: var(--muted); }
+    .edit-input {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+    }
+    .edit-actions { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel">
+      <div class="header-row">
+        <h1>WebLLM 중·일·영 단어장 <span class="reading">v2 · 검수 큐 &amp; SRS</span></h1>
+        <div class="stats">
+          <span class="pill due">복습 예정 <strong id="statDue">0</strong></span>
+          <span class="pill">검수 대기 <strong id="statDrafts">0</strong></span>
+          <span class="pill">확정 단어 <strong id="statWords">0</strong></span>
+        </div>
+      </div>
+
+      <div class="row">
+        <select id="modelSelect" aria-label="모델 선택">
+          <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC" selected>Qwen2.5-0.5B-Instruct (초경량)</option>
+          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5-1.5B-Instruct (균형형)</option>
+          <option value="SmolLM2-360M-Instruct-q4f16_1-MLC">SmolLM2-360M-Instruct (극경량)</option>
+        </select>
+        <button id="initBtn">1. 모델 로드</button>
+        <input id="topicInput" type="text" placeholder="주제 (예: 카페 주문, 지하철, 사과)" value="여행 기초 표현" />
+        <button id="genBtn" disabled>2. 3개 초안 생성</button>
+      </div>
+
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <div id="status" class="status">초기화 중...</div>
+
+      <div class="row">
+        <button id="slowToggleBtn" class="secondary sm" aria-pressed="false">느린 재생: OFF (0.95x)</button>
+        <button id="blindToggleBtn" class="secondary sm" aria-pressed="false">암기 모드: OFF</button>
+        <button id="stopTtsBtn" class="secondary sm">재생 정지</button>
+        <button id="exportBtn" class="secondary sm">JSON 내보내기</button>
+        <button id="importBtn" class="secondary sm">JSON 가져오기</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden />
+        <button id="clearWordsBtn" class="danger sm">단어장 비우기</button>
+      </div>
+    </section>
+
+    <section class="panel" id="draftsPanel">
+      <div class="header-row">
+        <strong>LLM 검수 대기열 (확인 후 단어장에 편입)</strong>
+        <div class="actions">
+          <button id="approveAllDraftsBtn" class="success sm">모두 채택</button>
+          <button id="clearDraftsBtn" class="secondary sm">대기열 비우기</button>
+        </div>
+      </div>
+      <div id="draftCards" class="cards"></div>
+    </section>
+
+    <section class="panel">
+      <div class="row">
+        <div class="row" style="gap:6px;">
+          <button class="secondary sm toggle-active" data-filter="due">복습 예정</button>
+          <button class="secondary sm" data-filter="all">전체</button>
+          <button class="secondary sm" data-filter="zh">중국어</button>
+          <button class="secondary sm" data-filter="ja">일본어</button>
+          <button class="secondary sm" data-filter="en">영어</button>
+        </div>
+        <input id="searchInput" type="text" placeholder="검색 (원문, 읽기, 한글발음, 뜻, 예문)" />
+      </div>
+      <div id="wordCards" class="cards"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    const DB_NAME = "webllm_vocab_v2_db";
+    const STORE_WORDS = "words";
+    const STORE_DRAFTS = "drafts";
+    const LANGS = ["zh", "ja", "en"];
+
+    const el = {
+      modelSelect: document.getElementById("modelSelect"),
+      initBtn: document.getElementById("initBtn"),
+      topicInput: document.getElementById("topicInput"),
+      genBtn: document.getElementById("genBtn"),
+      progressFill: document.getElementById("progressFill"),
+      status: document.getElementById("status"),
+      slowToggleBtn: document.getElementById("slowToggleBtn"),
+      blindToggleBtn: document.getElementById("blindToggleBtn"),
+      stopTtsBtn: document.getElementById("stopTtsBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      importBtn: document.getElementById("importBtn"),
+      importFile: document.getElementById("importFile"),
+      clearWordsBtn: document.getElementById("clearWordsBtn"),
+      approveAllDraftsBtn: document.getElementById("approveAllDraftsBtn"),
+      clearDraftsBtn: document.getElementById("clearDraftsBtn"),
+      draftCards: document.getElementById("draftCards"),
+      wordCards: document.getElementById("wordCards"),
+      searchInput: document.getElementById("searchInput"),
+      statDue: document.getElementById("statDue"),
+      statDrafts: document.getElementById("statDrafts"),
+      statWords: document.getElementById("statWords")
+    };
+
+    let webllmMod = null;
+    let engine = null;
+    let db = null;
+    let editingKey = null; // "word:1" | "draft:2"
+    let activeFilter = "due";
+    let slowPlayback = false;
+    let blindMode = false;
+    let isGenerating = false;
+    let cachedVoices = [];
+    const revealed = new Set();
+
+    const setStatus = (msg) => { el.status.textContent = msg; };
+    const setProgress = (pct) => { el.progressFill.style.width = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`; };
+
+    function escapeHtml(s = "") {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function normalizeLang(lang = "") {
+      const k = String(lang).toLowerCase().trim();
+      if (k.startsWith("zh") || k.includes("중")) return "zh";
+      if (k.startsWith("ja") || k.includes("jp") || k.includes("일")) return "ja";
+      return "en";
+    }
+
+    function langLabel(lang) {
+      return { zh: "중국어 · ZH", ja: "일본어 · JA", en: "영어 · EN" }[normalizeLang(lang)];
+    }
+
+    function auditPronunciation(item) {
+      const issues = [];
+      if (!item.reading) issues.push("읽기 누락");
+      if (!item.ko_pron) issues.push("한글발음 누락");
+      if (!item.meaning_ko) issues.push("뜻 누락");
+      if (item.lang === "zh" && item.reading && !/[1-4āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(item.reading)) {
+        issues.push("성조 확인 필요");
+      }
+      return issues;
+    }
+
+    function normalizeRecord(raw, fallbackLang = "en") {
+      return {
+        lang: normalizeLang(raw.lang || fallbackLang),
+        term: String(raw.term || "").trim(),
+        reading: String(raw.reading || "").trim(),
+        ko_pron: String(raw.ko_pron || "").trim(),
+        meaning_ko: String(raw.meaning_ko || "").trim(),
+        example: String(raw.example || "").trim(),
+        example_ko: String(raw.example_ko || "").trim(),
+        reps: Number(raw.reps || 0),
+        intervalDays: Number(raw.intervalDays || 0),
+        ease: Number(raw.ease || 2.5),
+        dueAt: Number(raw.dueAt || 0),
+        createdAt: Number(raw.createdAt || Date.now())
+      };
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains(STORE_WORDS)) {
+            const s = d.createObjectStore(STORE_WORDS, { keyPath: "id", autoIncrement: true });
+            s.createIndex("dueAt", "dueAt");
+          }
+          if (!d.objectStoreNames.contains(STORE_DRAFTS)) {
+            d.createObjectStore(STORE_DRAFTS, { keyPath: "id", autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function getAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putRecord(storeName, rec) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).put(rec);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function deleteRecord(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function clearStore(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function addDrafts(items) {
+      for (const raw of items) {
+        const rec = normalizeRecord(raw);
+        if (!rec.term) continue;
+        delete rec.id;
+        await putRecord(STORE_DRAFTS, { ...rec, createdAt: Date.now() });
+      }
+    }
+
+    async function approveDraft(draftId) {
+      const drafts = await getAll(STORE_DRAFTS);
+      const draft = drafts.find((d) => d.id === draftId);
+      if (!draft) return;
+
+      const words = await getAll(STORE_WORDS);
+      const exists = words.some(
+        (w) => normalizeLang(w.lang) === normalizeLang(draft.lang) &&
+               w.term.toLowerCase() === draft.term.toLowerCase()
+      );
+      if (!exists) {
+        const wordRec = normalizeRecord({ ...draft, dueAt: Date.now(), createdAt: Date.now() });
+        delete wordRec.id;
+        await putRecord(STORE_WORDS, wordRec);
+      }
+      await deleteRecord(STORE_DRAFTS, draftId);
+      if (editingKey === `draft:${draftId}`) editingKey = null;
+      return !exists;
+    }
+
+    function applySrs(word, quality) {
+      const now = Date.now();
+      const dayMs = 86400000;
+      let reps = Number(word.reps || 0);
+      let intervalDays = Number(word.intervalDays || 0);
+      let ease = Number(word.ease || 2.5);
+
+      if (quality === "again") {
+        reps = 0;
+        intervalDays = 0;
+        ease = Math.max(1.3, ease - 0.2);
+        return { ...word, reps, intervalDays, ease, dueAt: now + 10 * 60 * 1000 };
+      }
+      if (quality === "hard") {
+        intervalDays = reps === 0 ? 0.5 : Math.max(1, Math.round(intervalDays * 1.2));
+        reps += 1;
+        ease = Math.max(1.3, ease - 0.15);
+      } else {
+        if (reps === 0) intervalDays = 1;
+        else if (reps === 1) intervalDays = 3;
+        else intervalDays = Math.round(intervalDays * ease);
+        reps += 1;
+        ease = Math.min(3.0, ease + 0.1);
+      }
+      return { ...word, reps, intervalDays, ease, dueAt: now + intervalDays * dayMs };
+    }
+
+    function refreshVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const list = window.speechSynthesis.getVoices();
+      if (list.length > 0) cachedVoices = list;
+    }
+
+    function speakText(text, lang, kindLabel = "단어") {
+      const clean = String(text || "").trim();
+      if (!clean || !("speechSynthesis" in window)) return;
+      refreshVoices();
+      const bcp = { zh: "zh-CN", ja: "ja-JP", en: "en-US" }[normalizeLang(lang)];
+      const prefix = bcp.slice(0, 2);
+      const matched =
+        cachedVoices.find((v) => v.lang.toLowerCase() === bcp.toLowerCase()) ||
+        cachedVoices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+      const rate = slowPlayback ? 0.75 : 0.95;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = bcp;
+      if (matched) utter.voice = matched;
+      utter.rate = rate;
+      utter.onstart = () => setStatus(`${kindLabel} 재생 중 (${bcp}, ${rate}x): ${clean}`);
+      window.speechSynthesis.speak(utter);
+    }
+
+    function renderEditGrid(kind, rec) {
+      const key = `${kind}:${rec.id}`;
+      return `
+        <div class="edit-grid" data-edit-key="${key}">
+          <div class="edit-field">
+            <span class="edit-label">언어</span>
+            <select class="edit-input edit-lang">
+              <option value="zh" ${normalizeLang(rec.lang) === "zh" ? "selected" : ""}>중국어 (zh)</option>
+              <option value="ja" ${normalizeLang(rec.lang) === "ja" ? "selected" : ""}>일본어 (ja)</option>
+              <option value="en" ${normalizeLang(rec.lang) === "en" ? "selected" : ""}>영어 (en)</option>
+            </select>
+          </div>
+          <div class="edit-field">
+            <span class="edit-label">원문</span>
+            <input class="edit-input edit-term" type="text" value="${escapeHtml(rec.term)}" />
+          </div>
+          <div class="edit-field">
+            <span class="edit-label">읽기 (병음 / 가나 / IPA)</span>
+            <input class="edit-input edit-reading" type="text" value="${escapeHtml(rec.reading)}" />
+          </div>
+          <div class="edit-field">
+            <span class="edit-label">한글 발음</span>
+            <input class="edit-input edit-ko-pron" type="text" value="${escapeHtml(rec.ko_pron)}" />
+          </div>
+          <div class="edit-field full">
+            <span class="edit-label">뜻</span>
+            <input class="edit-input edit-meaning" type="text" value="${escapeHtml(rec.meaning_ko)}" />
+          </div>
+          <div class="edit-field">
+            <span class="edit-label">예문 원문</span>
+            <input class="edit-input edit-example" type="text" value="${escapeHtml(rec.example)}" />
+          </div>
+          <div class="edit-field">
+            <span class="edit-label">예문 해석</span>
+            <input class="edit-input edit-example-ko" type="text" value="${escapeHtml(rec.example_ko)}" />
+          </div>
+          <div class="edit-actions">
+            <button class="secondary sm cancel-edit-btn">취소</button>
+            <button class="success sm save-edit-btn" data-kind="${kind}" data-id="${rec.id}">저장</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function render() {
+      const now = Date.now();
+      const [drafts, words] = await Promise.all([getAll(STORE_DRAFTS), getAll(STORE_WORDS)]);
+      const dueWords = words.filter((w) => (w.dueAt || 0) <= now);
+
+      el.statDue.textContent = String(dueWords.length);
+      el.statDrafts.textContent = String(drafts.length);
+      el.statWords.textContent = String(words.length);
+
+      // 검수 대기열
+      if (!drafts.length) {
+        el.draftCards.innerHTML = `<div class="empty">검수 대기 중인 초안이 없습니다.</div>`;
+      } else {
+        el.draftCards.innerHTML = drafts.map((d) => {
+          const issues = auditPronunciation(d);
+          const isEditing = editingKey === `draft:${d.id}`;
+          return `
+            <article class="card" data-kind="draft" data-id="${d.id}">
+              <div class="card-top">
+                <div class="actions">
+                  <span class="badge">${escapeHtml(langLabel(d.lang))}</span>
+                  ${issues.length ? `<span class="badge warn">${escapeHtml(issues.join(" · "))}</span>` : `<span class="badge ok">필드 양호</span>`}
+                </div>
+                <div class="actions">
+                  <button class="secondary sm speak-term-btn" data-text="${escapeHtml(d.term)}" data-lang="${escapeHtml(d.lang)}">단어 듣기</button>
+                  <button class="success sm approve-draft-btn" data-id="${d.id}">채택</button>
+                  <button class="secondary sm edit-btn" data-kind="draft" data-id="${d.id}">${isEditing ? "닫기" : "수정"}</button>
+                  <button class="danger sm reject-draft-btn" data-id="${d.id}">폐기</button>
+                </div>
+              </div>
+              <div class="term">${escapeHtml(d.term)} <span class="reading">(${escapeHtml(d.reading || "-")})</span></div>
+              ${isEditing ? renderEditGrid("draft", d) : `
+                <div class="ko">한글 발음: ${escapeHtml(d.ko_pron || "-")} · 뜻: ${escapeHtml(d.meaning_ko || "-")}</div>
+                <div class="example-row">
+                  <div class="example-text">예문: ${escapeHtml(d.example || "-")} — ${escapeHtml(d.example_ko || "-")}</div>
+                  <button class="secondary sm speak-ex-btn" data-text="${escapeHtml(d.example)}" data-lang="${escapeHtml(d.lang)}">예문 듣기</button>
+                </div>
+              `}
+            </article>
+          `;
+        }).join("");
+      }
+
+      // 확정 단어장
+      const q = el.searchInput.value.trim().toLowerCase();
+      const filtered = words.filter((w) => {
+        const lang = normalizeLang(w.lang);
+        if (activeFilter === "due" && (w.dueAt || 0) > now) return false;
+        if (LANGS.includes(activeFilter) && lang !== activeFilter) return false;
+        if (!q) return true;
+        return [w.term, w.reading, w.ko_pron, w.meaning_ko, w.example, w.example_ko, lang].join(" ").toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        el.wordCards.innerHTML = `<div class="empty">${activeFilter === "due" ? "지금 복습할 단어가 없습니다. [전체] 탭을 확인해 보세요." : "조건에 맞는 단어가 없습니다."}</div>`;
+      } else {
+        el.wordCards.innerHTML = filtered.map((w) => {
+          const isDue = (w.dueAt || 0) <= now;
+          const isEditing = editingKey === `word:${w.id}`;
+          const revKey = `word:${w.id}`;
+          const mask = blindMode && !revealed.has(revKey) ? "masked" : "masked revealed";
+          const dueText = isDue ? "지금 복습" : `${Math.max(1, Math.ceil(((w.dueAt || now) - now) / 86400000))}일 후`;
+
+          return `
+            <article class="card ${isDue ? "due" : ""}" data-kind="word" data-id="${w.id}">
+              <div class="card-top">
+                <div class="actions">
+                  <span class="badge">${escapeHtml(langLabel(w.lang))}</span>
+                  <span class="badge ${isDue ? "warn" : "ok"}">${dueText}</span>
+                </div>
+                <div class="actions">
+                  <button class="secondary sm speak-term-btn" data-text="${escapeHtml(w.term)}" data-lang="${escapeHtml(w.lang)}">단어 듣기</button>
+                  <button class="secondary sm edit-btn" data-kind="word" data-id="${w.id}">${isEditing ? "닫기" : "수정"}</button>
+                  <button class="danger sm del-word-btn" data-id="${w.id}">삭제</button>
+                </div>
+              </div>
+              <div class="term">${escapeHtml(w.term)} <span class="reading">(${escapeHtml(w.reading || "-")})</span></div>
+              ${isEditing ? renderEditGrid("word", w) : `
+                <div class="ko ${mask}" data-rev="${revKey}">한글 발음: ${escapeHtml(w.ko_pron || "-")}</div>
+                <div class="meaning ${mask}" data-rev="${revKey}">뜻: ${escapeHtml(w.meaning_ko || "-")}</div>
+                <div class="example-row">
+                  <div class="example-text">
+                    <div>예문: ${escapeHtml(w.example || "-")}</div>
+                    <div class="reading ${mask}" data-rev="${revKey}">해석: ${escapeHtml(w.example_ko || "-")}</div>
+                  </div>
+                  <button class="secondary sm speak-ex-btn" data-text="${escapeHtml(w.example)}" data-lang="${escapeHtml(w.lang)}">예문 듣기</button>
+                </div>
+                <div class="srs-row">
+                  <span class="srs-meta">연속 ${w.reps || 0}회 · 간격 ${w.intervalDays || 0}일</span>
+                  <button class="danger sm srs-btn" data-id="${w.id}" data-q="again">다시</button>
+                  <button class="warn sm srs-btn" data-id="${w.id}" data-q="hard">어려움</button>
+                  <button class="success sm srs-btn" data-id="${w.id}" data-q="good">알았음</button>
+                </div>
+              `}
+            </article>
+          `;
+        }).join("");
+      }
+    }
+
+    function parseJsonArray(raw) {
+      const cleaned = String(raw || "").replace(/```json|```/gi, "").trim();
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error("JSON 배열을 찾지 못했습니다.");
+      const parsed = JSON.parse(match[0].replace(/,\s*([\]}])/g, "$1"));
+      if (!Array.isArray(parsed)) throw new Error("배열이 아닙니다.");
+      return parsed;
+    }
+
+    async function generateOneLang(lang, topic, avoidTerms) {
+      const spec = {
+        zh: "중국어 간체 단어 1개 (reading: 성조 포함 병음)",
+        ja: "일본어 단어 1개 (reading: 히라가나/가타카나)",
+        en: "영어 단어 1개 (reading: IPA)"
+      }[lang];
+      const avoid = avoidTerms.length ? `중복 금지: ${avoidTerms.slice(-8).join(", ")}.` : "";
+      const res = await engine.chat.completions.create({
+        temperature: 0.4,
+        max_tokens: 240,
+        messages: [
+          { role: "system", content: "Return strictly a JSON array with 1 object." },
+          { role: "user", content: `주제 "${topic}"의 ${spec} 생성. ${avoid}\n[{"lang":"${lang}","term":"","reading":"","ko_pron":"","meaning_ko":"","example":"","example_ko":""}]` }
+        ]
+      });
+      const arr = parseJsonArray(res.choices?.[0]?.message?.content || "");
+      return normalizeRecord(arr[0] || {}, lang);
+    }
+
+    async function checkWebGPU() {
+      if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
+        setStatus("WebGPU 미지원 환경입니다. 검수 큐·SRS·TTS·JSON 백업은 그대로 사용 가능합니다.");
+        el.initBtn.disabled = true;
+        return;
+      }
+      setStatus("WebGPU 준비 완료. [1. 모델 로드] 후 초안을 생성하세요.");
+    }
+
+    function syncToggles() {
+      el.slowToggleBtn.setAttribute("aria-pressed", String(slowPlayback));
+      el.slowToggleBtn.classList.toggle("toggle-active", slowPlayback);
+      el.slowToggleBtn.classList.toggle("secondary", !slowPlayback);
+      el.slowToggleBtn.textContent = slowPlayback ? "느린 재생: ON (0.75x)" : "느린 재생: OFF (0.95x)";
+
+      el.blindToggleBtn.setAttribute("aria-pressed", String(blindMode));
+      el.blindToggleBtn.classList.toggle("toggle-active", blindMode);
+      el.blindToggleBtn.classList.toggle("secondary", !blindMode);
+      el.blindToggleBtn.textContent = blindMode ? "암기 모드: ON" : "암기 모드: OFF";
+    }
+
+    el.initBtn.addEventListener("click", async () => {
+      el.initBtn.disabled = true;
+      el.genBtn.disabled = true;
+      const modelId = el.modelSelect.value;
+      try {
+        setProgress(5);
+        setStatus("WebLLM 모듈 로드 중...");
+        if (!webllmMod) webllmMod = await import("https://esm.run/@mlc-ai/web-llm");
+        engine = await webllmMod.CreateMLCEngine(modelId, {
+          initProgressCallback: (r) => {
+            setStatus(r.text || "모델 로딩 중...");
+            if (typeof r.progress === "number") setProgress(r.progress * 100);
+          }
+        });
+        setProgress(100);
+        setStatus(`로드 완료: ${modelId}`);
+        el.genBtn.disabled = false;
+      } catch (err) {
+        setProgress(0);
+        setStatus(`모델 로드 실패: ${err?.message || err}`);
+        el.initBtn.disabled = false;
+      }
+    });
+
+    el.genBtn.addEventListener("click", async () => {
+      if (!engine || isGenerating) return;
+      isGenerating = true;
+      el.genBtn.disabled = true;
+      el.initBtn.disabled = true;
+      const topic = el.topicInput.value.trim() || "일상 회화";
+      const [words, drafts] = await Promise.all([getAll(STORE_WORDS), getAll(STORE_DRAFTS)]);
+      const avoid = [...words, ...drafts].map((x) => x.term).filter(Boolean);
+      const out = [];
+      try {
+        for (let i = 0; i < LANGS.length; i += 1) {
+          setProgress(((i + 0.35) / LANGS.length) * 100);
+          setStatus(`[${i + 1}/3] ${langLabel(LANGS[i])} 초안 생성 중...`);
+          const rec = await generateOneLang(LANGS[i], topic, [...avoid, ...out.map((o) => o.term)]);
+          if (rec.term) out.push(rec);
+        }
+        await addDrafts(out);
+        await render();
+        setProgress(100);
+        setStatus(`검수 대기열에 ${out.length}개 초안을 추가했습니다.`);
+      } catch (err) {
+        setStatus(`생성 오류: ${err?.message || err}`);
+      } finally {
+        isGenerating = false;
+        el.genBtn.disabled = !engine;
+        el.initBtn.disabled = Boolean(engine);
+      }
+    });
+
+    document.addEventListener("click", async (e) => {
+      const rev = e.target.closest("[data-rev]");
+      if (rev && blindMode && !e.target.closest("button")) {
+        const k = rev.dataset.rev;
+        if (revealed.has(k)) revealed.delete(k);
+        else revealed.add(k);
+        return render();
+      }
+
+      const termBtn = e.target.closest("button.speak-term-btn");
+      if (termBtn) return speakText(termBtn.dataset.text, termBtn.dataset.lang, "단어");
+
+      const exBtn = e.target.closest("button.speak-ex-btn");
+      if (exBtn) return speakText(exBtn.dataset.text, exBtn.dataset.lang, "예문");
+
+      const approveBtn = e.target.closest("button.approve-draft-btn");
+      if (approveBtn) {
+        const added = await approveDraft(Number(approveBtn.dataset.id));
+        await render();
+        setStatus(added ? "초안을 단어장에 채택했습니다." : "중복 단어라 대기열에서 제거했습니다.");
+        return;
+      }
+
+      const rejectBtn = e.target.closest("button.reject-draft-btn");
+      if (rejectBtn) {
+        await deleteRecord(STORE_DRAFTS, Number(rejectBtn.dataset.id));
+        await render();
+        return;
+      }
+
+      const delWordBtn = e.target.closest("button.del-word-btn");
+      if (delWordBtn) {
+        await deleteRecord(STORE_WORDS, Number(delWordBtn.dataset.id));
+        await render();
+        return;
+      }
+
+      const srsBtn = e.target.closest("button.srs-btn");
+      if (srsBtn) {
+        const id = Number(srsBtn.dataset.id);
+        const words = await getAll(STORE_WORDS);
+        const cur = words.find((w) => w.id === id);
+        if (cur) {
+          await putRecord(STORE_WORDS, applySrs(cur, srsBtn.dataset.q));
+          await render();
+        }
+        return;
+      }
+
+      const editBtn = e.target.closest("button.edit-btn");
+      if (editBtn) {
+        const key = `${editBtn.dataset.kind}:${editBtn.dataset.id}`;
+        editingKey = editingKey === key ? null : key;
+        return render();
+      }
+
+      if (e.target.closest("button.cancel-edit-btn")) {
+        editingKey = null;
+        return render();
+      }
+
+      const saveBtn = e.target.closest("button.save-edit-btn");
+      if (saveBtn) {
+        const kind = saveBtn.dataset.kind;
+        const id = Number(saveBtn.dataset.id);
+        const storeName = kind === "draft" ? STORE_DRAFTS : STORE_WORDS;
+        const card = saveBtn.closest(".card");
+        const list = await getAll(storeName);
+        const cur = list.find((x) => x.id === id);
+        if (!cur || !card) return;
+        await putRecord(storeName, {
+          ...cur,
+          lang: normalizeLang(card.querySelector(".edit-lang")?.value || cur.lang),
+          term: card.querySelector(".edit-term")?.value.trim() || "",
+          reading: card.querySelector(".edit-reading")?.value.trim() || "",
+          ko_pron: card.querySelector(".edit-ko-pron")?.value.trim() || "",
+          meaning_ko: card.querySelector(".edit-meaning")?.value.trim() || "",
+          example: card.querySelector(".edit-example")?.value.trim() || "",
+          example_ko: card.querySelector(".edit-example-ko")?.value.trim() || ""
+        });
+        editingKey = null;
+        await render();
+        setStatus("수정 내용이 저장되었습니다.");
+      }
+    });
+
+    el.approveAllDraftsBtn.addEventListener("click", async () => {
+      const drafts = await getAll(STORE_DRAFTS);
+      let added = 0;
+      for (const d of drafts) {
+        if (await approveDraft(d.id)) added += 1;
+      }
+      await render();
+      setStatus(`대기열 일괄 처리: ${added}개 채택됨.`);
+    });
+
+    el.clearDraftsBtn.addEventListener("click", async () => {
+      await clearStore(STORE_DRAFTS);
+      editingKey = null;
+      await render();
+    });
+
+    el.clearWordsBtn.addEventListener("click", async () => {
+      if (!confirm("확정 단어장을 모두 비울까요? (JSON 내보내기 권장)")) return;
+      await clearStore(STORE_WORDS);
+      editingKey = null;
+      await render();
+    });
+
+    el.slowToggleBtn.addEventListener("click", () => { slowPlayback = !slowPlayback; syncToggles(); });
+    el.blindToggleBtn.addEventListener("click", () => { blindMode = !blindMode; if (!blindMode) revealed.clear(); syncToggles(); render(); });
+    el.stopTtsBtn.addEventListener("click", () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); });
+
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("toggle-active", on);
+          b.classList.toggle("secondary", !on);
+        });
+        render();
+      });
+    });
+
+    el.searchInput.addEventListener("input", () => render());
+
+    el.exportBtn.addEventListener("click", async () => {
+      const [words, drafts] = await Promise.all([getAll(STORE_WORDS), getAll(STORE_DRAFTS)]);
+      const blob = new Blob([JSON.stringify({ words, drafts }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vocab-v2-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    el.importBtn.addEventListener("click", () => el.importFile.click());
+    el.importFile.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const incomingWords = Array.isArray(data) ? data : (data.words || []);
+        const incomingDrafts = Array.isArray(data?.drafts) ? data.drafts : [];
+        const existing = await getAll(STORE_WORDS);
+        const seen = new Set(existing.map((w) => `${normalizeLang(w.lang)}::${w.term.toLowerCase()}`));
+        let added = 0;
+        for (const raw of incomingWords) {
+          const rec = normalizeRecord(raw);
+          if (!rec.term) continue;
+          const k = `${rec.lang}::${rec.term.toLowerCase()}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          delete rec.id;
+          await putRecord(STORE_WORDS, { ...rec, dueAt: rec.dueAt || Date.now(), createdAt: rec.createdAt || Date.now() });
+          added += 1;
+        }
+        if (incomingDrafts.length) await addDrafts(incomingDrafts);
+        await render();
+        setStatus(`가져오기 완료: 확정 ${added}개 추가, 초안 ${incomingDrafts.length}개 반영.`);
+      } catch (err) {
+        setStatus(`가져오기 실패: ${err?.message || err}`);
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    syncToggles();
+    if ("speechSynthesis" in window) {
+      refreshVoices();
+      speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+    }
+    db = await openDB();
+    await render();
+    await checkWebGPU();
+  </script>
+</body>
+</html>
